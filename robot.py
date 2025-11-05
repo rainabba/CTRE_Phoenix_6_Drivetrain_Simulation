@@ -1,50 +1,57 @@
 #!/usr/bin/env python3
-"""
-    This is a demo program for arcade drive in Python with Phoenix 6
-    https://github.com/CrossTheRoadElec/Phoenix6-Examples/tree/main/python/ArcadeDrive
-"""
 import wpilib
-from commands2 import TimedCommandRobot, Command
-
+import ledsubsystem
+from setledoff_command import SetLEDOff
+from setledrgb_command import SetLEDRGB
+from setledgreen_command import SetLEDGreen
+from print_command import PrintCommand
+import joystickcontrol
+from commands2 import TimedCommandRobot, button, RunCommand
+from commands2.button import CommandXboxController
 from drivetrain_subsystem import DriveTrain
-from manual_drive_command import TeleOpDriveCommmand
-from driveshortdistance_command import DriveShortDistance
-
+from wpimath.filter import Debouncer
 
 class MyRobot(TimedCommandRobot):
-    """
-    Example program that shows to do simple arcade drive in robotpy
-    with Phoenix 6
-    """
-
     def robotInit(self):
-        """Robot initialization function"""
-
-        # Keep a reference to an Xbox Controller for teleop control
-        self.joystick = wpilib.XboxController(0)
+        """
+        This function is called upon program startup and
+        should be used for any initialization code.
+        """
         self.drivetrain = DriveTrain()
+        # self.joystick = wpilib.XboxController(0)
+        self.xbox_controller = CommandXboxController(0)
+        self.joystick = wpilib.XboxController(0) if wpilib.XboxController(0).isConnected() else wpilib.Joystick(0)
+        self.led = ledsubsystem.LEDSubsystem()
 
-        self.drivetrain.setDefaultCommand(TeleOpDriveCommmand(self.drivetrain, self.joystick))
+        print ("Robot Initialization (robotInit) Completed ")
 
-    def autonomousInit(self) -> None:
-        self._auto_command = self.getAutonomousCommand()
+    def autonomousInit(self):
+        """This function is run once each time the robot enters autonomous mode."""
+        print ("Autonomous Initialization (autonomousInit) Completed ")
 
-        if self._auto_command is not None:
-            self._auto_command.schedule()
+    def autonomousPeriodic(self):
+        """This function is called periodically during autonomous."""
 
-    def autonomousPeriodic(self) -> None:
-        pass
-
-    def teleopInit(self) -> None:
-        pass
+    def teleopInit(self):
+        """This function is called once each time the robot enters teleoperated mode."""
+        # self.led.setDefaultCommand(SetLEDOff(self.led))
+        # button.JoystickButton(self.joystick, 1).whileTrue(SetLEDGreen(self.led))
+        self.led.setDefaultCommand(SetLEDOff(self.led))
+        button.JoystickButton(self.joystick, 1).whileTrue(SetLEDGreen(self.led))
+        button.JoystickButton(self.joystick, 2).whileTrue(SetLEDRGB(self.led, 255, 0, 0))
         
-    def teleopPeriodic(self) -> None:
-        """Runs the motors with arcade drive"""
-        # TeleOpDriveCommmand(self.drivetrain, self.joystick)
-        return super().teleopPeriodic()
+        print ("TeleOpInit Initialization (teleopInit) Completed ")
 
-    def getAutonomousCommand(self) -> Command:
-        return DriveShortDistance(self.drivetrain)
+    def teleopPeriodic(self):
+        """This function is called periodically during teleoperated mode."""
+        # Xaxis = self.joystick.getRawAxis(0)
+        # Yaxis = self.joystick.getRawAxis(1)
+        # # print("Joystick: Forward Motion Axis: ", Yaxis, " Turning Motion Axis: ", Xaxis )
+        super().teleopPeriodic()
 
-if __name__ == "__main__":
-    wpilib.run(MyRobot)
+    def testInit(self):
+        """This function is called once each time the robot enters test mode."""
+        print ("TestInit Initialization (testInit) Completed ")
+
+    def testPeriodic(self):
+        """This function is called periodically during test mode."""
